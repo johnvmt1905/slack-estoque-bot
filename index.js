@@ -68,12 +68,24 @@ function parseQuery_(text) {
   const q = text.replace(/\bp=\d+\b/i, "").trim();
   return { q, page };
 }
+
 function blocksFromResults_(q, payload) {
   const { itens = [], total = 0, page = 1, perPage = 10 } = payload || {};
   const blocks = [];
 
-  // formatação de moeda BRL
-  const fmtBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 2 });
+  // formatação BRL
+  const fmtBRL = new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 2
+  });
+
+  // helper de padding (corta com "…" se passar do tamanho)
+  const pad = (str, len) => {
+    const s = String(str ?? "");
+    if (s.length > len) return s.slice(0, Math.max(0, len - 1)) + "…";
+    return s.padEnd(len, " ");
+  };
 
   blocks.push({
     type: "section",
@@ -86,21 +98,32 @@ function blocksFromResults_(q, payload) {
     return blocks;
   }
 
-  itens.forEach((it) => {
-    // precoVenda pode vir como número, string, null…
-    let pv = it.precoVenda;
-    let pvText = "";
-    if (pv !== null && pv !== undefined && pv !== "") {
-      const num = Number(pv);
-      pvText = !isNaN(num) ? fmtBRL.format(num) : String(pv);
-    }
+  // defina larguras pensando em até ~10 itens por página
+  const W_COD  = 12;
+  const W_DESC = 40;
+  const W_PV   = 14;
 
-    const linha =
-      pvText
-        ? `*${it.codigo || "-"}* — ${it.descricao || "-"}  •  ${pvText}`
-        : `*${it.codigo || "-"}* — ${it.descricao || "-"}`;
+  const header =
+    pad("CÓDIGO", W_COD) + "  " +
+    pad("DESCRIÇÃO", W_DESC) + "  " +
+    pad("PREÇO DE VENDA", W_PV);
 
-    blocks.push({ type: "section", text: { type: "mrkdwn", text: linha } });
+  const lines = itens.map(it => {
+    const pv = (it.precoVenda !== null && it.precoVenda !== undefined && it.precoVenda !== "")
+      ? fmtBRL.format(Number(it.precoVenda))
+      : "-";
+    return (
+      pad(it.codigo || "-", W_COD) + "  " +
+      pad(it.descricao || "-", W_DESC) + "  " +
+      pad(pv, W_PV)
+    );
+  });
+
+  const table = "```" + header + "\n" + lines.join("\n") + "```";
+
+  blocks.push({
+    type: "section",
+    text: { type: "mrkdwn", text: table }
   });
 
   const maxPage = Math.max(1, Math.ceil(total / perPage));
