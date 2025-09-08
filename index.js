@@ -4,6 +4,7 @@ const { App } = Bolt;
 import dayjs from "dayjs";
 import "dotenv/config"; // lê .env
 
+
 // ====== Utils ======
 async function resolveTargetChannel(client, userId, privateMetadata) {
   if (process.env.TRIGGER_CHANNEL_ID && /^[CG][A-Z0-9]+$/.test(process.env.TRIGGER_CHANNEL_ID)) {
@@ -934,6 +935,17 @@ app.view("criacao_submit", async ({ ack, body, view, client, logger }) => {
 (async () => {
   await app.start();
   console.log("⚡ Bot rodando (Socket Mode)");
+    const port = process.env.PORT || 3000;
+  const server = http.createServer((req, res) => {
+    if (req.url === "/healthz") {
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.end("ok");
+    } else {
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.end("estoque-bot online");
+    }
+  });
+  server.listen(port, () => console.log("HTTP keep-alive on :" + port));
 })();
 
 /*
