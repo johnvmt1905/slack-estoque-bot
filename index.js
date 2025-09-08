@@ -3,7 +3,7 @@ import Bolt from "@slack/bolt";
 const { App } = Bolt;
 import dayjs from "dayjs";
 import "dotenv/config"; // lê .env
-
+import http from "http";
 
 // ====== Utils ======
 async function resolveTargetChannel(client, userId, privateMetadata) {
@@ -936,7 +936,7 @@ app.view("criacao_submit", async ({ ack, body, view, client, logger }) => {
   await app.start();
   console.log("⚡ Bot rodando (Socket Mode)");
     const port = process.env.PORT || 3000;
-  const server = http.createServer((req, res) => {
+    const server = http.createServer((req, res) => {
     if (req.url === "/healthz") {
       res.writeHead(200, { "content-type": "text/plain" });
       res.end("ok");
